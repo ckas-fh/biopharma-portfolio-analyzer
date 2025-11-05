@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BioPharma Portfolio Strategy Analyzer</title>
+  <style>
+    :root{
+      --bg-page:#EFEAF8; --bg-card:#FFFFFF;
+      --ink:#241B3A; --ink-muted:#6E6A8E;
+      --border:#E6E6EF; --surface:#F3F0FF; --hover:#E6E0FF;
+      --accent:#6C4DD4; --accent-dark:#4B2EA5;
+      --accent-grad-a:#6C4DD4; --accent-grad-b:#8A6EFF;
+      --gold:#F2C94C;
+      --shadow:0 8px 32px rgba(0,0,0,.08);
+      --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;
+      background:linear-gradient(135deg,var(--bg-page) 0%,#E9E3F7 100%);
+      min-height:100vh; padding:20px; color:var(--ink);
+    }
+    .container{max-width:1400px;margin:0 auto}
+    .header,.strategy-selector,.strategy-panel,.footer{
+      background:var(--bg-card); padding:24px 30px; border-radius:var(--radius-lg);
+      box-shadow:var(--shadow); margin-bottom:24px; border:1px solid var(--border);
+    }
+    .header h1{font-size:32px;margin-bottom:8px;color:var(--ink)}
+    .header .subtitle{color:var(--ink-muted);font-size:16px}
+    .strategy-buttons{display:flex;gap:12px;flex-wrap:wrap}
+    .strategy-btn{
+      padding:12px 20px; border:2px solid var(--border); background:#FFF; border-radius:var(--radius-sm);
+      cursor:pointer; font-size:14px; font-weight:700; transition:all .2s ease; color:var(--ink);
+    }
+    .strategy-btn:hover{border-color:var(--accent);background:var(--hover)}
+    .strategy-btn.active{background:var(--accent);color:#FFF;border-color:var(--accent)}
+    .comparison-grid{
+      display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px; align-items:stretch;
+    }
+    @media (max-width:968px){.comparison-grid{grid-template-columns:1fr}}
+    .strategy-panel{display:flex;flex-direction:column;min-height:100%}
+    .strategy-panel h2{font-size:20px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--border);color:var(--ink)}
+    .metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:20px}
+    .metric-card{background:var(--surface);padding:16px;border-radius:var(--radius-md);border-left:4px solid var(--accent)}
+    .metric-label{color:var(--ink-muted);font-size:12px;font-weight:800;letter-spacing:.5px;margin-bottom:8px;text-transform:uppercase}
+    .metric-value{color:var(--ink);font-size:28px;font-weight:800}
+    .metric-unit{color:var(--ink-muted);font-size:16px;margin-left:4px}
+    .programs-list{margin-top:20px}
+    .program-item{background:var(--surface);padding:16px;border-radius:var(--radius-sm);margin-bottom:12px;border-left:4px solid var(--accent)}
+    .program-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .program-name{font-weight:800;color:var(--ink);font-size:16px}
+    .program-phase{background:var(--accent);color:#FFF;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:800}
+    .program-details{color:var(--ink-muted);font-size:14px;line-height:1.6}
+    .resource-bar{height:8px;background:#E3E1F2;border-radius:4px;margin-top:8px;overflow:hidden}
+    .resource-fill{height:100%;background:linear-gradient(90deg,var(--accent-grad-a) 0%,var(--accent-grad-b) 100%);transition:width .5s ease}
+    .recommendation-content{background:#FFFBEB;padding:20px;border-radius:var(--radius-md);border-left:4px solid var(--gold)}
+    .recommendation-content h3{color:var(--ink);font-size:16px;margin-bottom:12px;font-weight:800}
+    .recommendation-content p{color:var(--ink-muted);line-height:1.8;margin-bottom:12px}
+    .recommendation-content ul{list-style:none;padding:0}
+    .recommendation-content li{color:var(--ink-muted);padding:8px 0 8px 24px;position:relative}
+    .recommendation-content li:before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:900}
+
+    /* mix card helpers and donut styling */
+    .grow-card{flex:1;display:flex;flex-direction:column}
+    .card{background:var(--surface);border-radius:12px;padding:16px}
+    .donut{width:100%;max-width:420px;margin:8px auto 0;display:block}
+    .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .legend-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+    .legend-swatch{width:12px;height:12px;border-radius:3px;background:var(--accent)}
+    .center-label{font:700 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;fill:var(--ink);text-anchor:middle}
+    .center-sub{font:600 11px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;fill:var(--ink-muted);text-anchor:middle}
+
+    .footer{text-align:center}
+    .footer p{color:var(--ink-muted);font-size:13px}
+    .footer a{color:var(--accent);text-decoration:none;font-weight:800}
+  </style>
+</head>
+<body>
+  <div id="root">Loading…</div>
+
+  <script>
+    function showError(e){
+      var el = document.getElementById('root');
+      el.innerHTML =
+        '<div style="max-width:900px;margin:40px auto;padding:16px;border-radius:12px;background:#fff3f3;border:1px solid #ffd6d6">' +
+        '<h2 style="margin:0 0 8px 0;color:#7a0000">Script error</h2>' +
+        '<pre style="white-space:pre-wrap;color:#7a0000">'+ String((e && e.stack) || e) +'</pre>' +
+        '</div>';
+      console.error(e);
+    }
+
+    try {
+      var programs = [
+        {name:"Columvi (glofitamab)",indication:"DLBCL (relapsed/refractory)",phase:"Phase III/Filing",npv:2800,patientReach:45000,pos:75,resourceNeed:85,therapeuticArea:"Oncology"},
+        {name:"Fenebrutinib",indication:"Multiple Sclerosis (RMS/PPMS)",phase:"Phase III",npv:3200,patientReach:120000,pos:65,resourceNeed:90,therapeuticArea:"Neurology"},
+        {name:"Vamikibart",indication:"Uveitic Macular Edema",phase:"Phase III",npv:1200,patientReach:18000,pos:60,resourceNeed:65,therapeuticArea:"Ophthalmology"},
+        {name:"Afimkibart",indication:"Ulcerative Colitis / Crohn's",phase:"Phase III",npv:2100,patientReach:85000,pos:70,resourceNeed:75,therapeuticArea:"Immunology"},
+        {name:"Faricimab",indication:"Wet AMD / DME",phase:"Commercial",npv:4500,patientReach:250000,pos:95,resourceNeed:50,therapeuticArea:"Ophthalmology"},
+        {name:"Ocrevus",indication:"Multiple Sclerosis",phase:"Commercial",npv:5200,patientReach:180000,pos:95,resourceNeed:40,therapeuticArea:"Neurology"}
+      ];
+
+      var strategies = {
+        maxNPV:{name:"Maximize NPV",description:"Prioritize programs with highest forecasted net present value",sortKey:"npv"},
+        maxPatients:{name:"Maximize Patient Impact",description:"Prioritize programs that reach the most patients",sortKey:"patientReach"},
+        deRisk:{name:"De-Risk Pipeline",description:"Prioritize programs with highest probability of success",sortKey:"pos"}
+      };
+
+      var selectedStrategy = 'maxNPV';
+
+      function sortPrograms(strategy){
+        var key = strategies[strategy].sortKey;
+        return programs.slice().sort(function(a,b){ return b[key]-a[key]; });
+      }
+
+      function calculateMetrics(strategy){
+        var sorted = sortPrograms(strategy);
+        var CAP = 100, used = 0, selected = [];
+        for (var i=0;i<sorted.length;i++){
+          var p = sorted[i];
+          if (used >= CAP) break;
+          var remaining = CAP - used;
+          var take = Math.min(remaining, p.resourceNeed);
+          var fraction = take / p.resourceNeed;
+          selected.push(Object.assign({}, p, {fraction:fraction}));
+          used += take;
+        }
+        var totalNPV = selected.reduce(function(s,p){ return s + p.npv * p.fraction; }, 0);
+        var totalPatients = selected.reduce(function(s,p){ return s + p.patientReach * p.fraction; }, 0);
+        var denom = Math.max(0.0001, selected.reduce(function(s,p){ return s + p.fraction; }, 0));
+        var avgPoS = Math.round(selected.reduce(function(s,p){ return s + p.pos * p.fraction; }, 0) / denom);
+        var totalResources = Math.round(used);
+        return { metrics:{ totalNPV:totalNPV, totalPatients:totalPatients, avgPoS:avgPoS, totalResources:totalResources }, selected:selected };
+      }
+
+      function renderPrograms(list){
+        return list.map(function(p){
+          return '' +
+          '<div class="program-item">' +
+            '<div class="program-header">' +
+              '<span class="program-name">'+p.name+'</span>' +
+              '<span class="program-phase">'+p.phase+'</span>' +
+            '</div>' +
+            '<div class="program-details">' +
+              p.indication+' • '+p.therapeuticArea+'<br/>' +
+              'NPV: $'+p.npv+'M | Patients: '+Math.round(p.patientReach/1000)+'K | PoS: '+p.pos+'% | Allocated: '+Math.round(p.fraction*100)+'%' +
+            '</div>' +
+            '<div class="resource-bar"><div class="resource-fill" style="width:'+ (p.fraction*100) +'%"></div></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      /* Donut mix card */
+      function buildMix(selected){
+        var total = selected.reduce(function(s,p){ return s + p.npv * p.fraction; }, 0) || 1;
+        var byTA = {};
+        selected.forEach(function(p){
+          var v = p.npv * p.fraction;
+          byTA[p.therapeuticArea] = (byTA[p.therapeuticArea]||0) + v;
+        });
+        var entries = Object.keys(byTA).map(function(k){return [k,byTA[k]];}).sort(function(a,b){return b[1]-a[1];});
+        if (!entries.length){
+          return "<p style='color:var(--ink-muted)'>No allocation within the 100 percent budget.</p>";
+        }
+        var r = 72, cx = 90, cy = 90, C = 2*Math.PI*r;
+        var colors = ['var(--accent)','var(--accent-grad-b)','var(--accent-dark)','#B7A1FF','#9F8FFF'];
+        var offset = 0;
+        var arcs = entries.map(function(pair, i){
+          var pct = pair[1] / total;
+          var dash = pct * C;
+          var arc = '<circle r="'+r+'" cx="'+cx+'" cy="'+cy+'" fill="transparent" stroke="'+colors[i%colors.length]+'" stroke-width="22" stroke-dasharray="'+dash+' '+(C-dash)+'" stroke-dashoffset="'+(-offset)+'"></circle>';
+          offset += dash;
+          return arc;
+        }).join('');
+        var top = entries[0];
+        var topPct = Math.round((top[1]/total)*100);
+        var legend = entries.map(function(pair,i){
+          var pct = Math.round((pair[1]/total)*100);
+          return '' +
+          '<div class="legend-item">' +
+            '<span class="legend-swatch" style="background:'+colors[i%colors.length]+'"></span>' +
+            '<span>'+pair[0]+' • '+pct+'% of NPV</span>' +
+          '</div>';
+        }).join('');
+        return '' +
+          '<svg class="donut" viewBox="0 0 180 180" width="100%" height="220" role="img" aria-label="Portfolio mix">' +
+            '<circle r="'+r+'" cx="'+cx+'" cy="'+cy+'" fill="transparent" stroke="#E3E1F2" stroke-width="22"></circle>' +
+            arcs +
+            '<text class="center-label" x="'+cx+'" y="'+(cy-2)+'">'+top[0]+'</text>' +
+            '<text class="center-sub" x="'+cx+'" y="'+(cy+16)+'">'+topPct+'%</text>' +
+          '</svg>' +
+          '<div class="legend">'+legend+'</div>';
+      }
+
+      function getRecommendation(strategy){
+        var recs = {
+          maxNPV:{title:"Revenue-Focused Strategy",analysis:"This approach prioritizes commercial programs and high value late stage assets. Strong near term NPV with some concentration risk in neurology and ophthalmology.",tradeoffs:["Highest projected revenue: $18.2B total NPV","More resource efficient on average","Risk: limited diversification by therapy area","Risk: dependency on MS market dynamics"]},
+          maxPatients:{title:"Patient-Centric Strategy",analysis:"This strategy emphasizes breadth of impact and prioritizes programs with large populations. Strong mission alignment and larger resource footprint.",tradeoffs:["Maximizes patient reach: 655K+ annually","Balanced therapeutic area mix","Trade off: higher utilization","Trade off: lower average NPV per program"]},
+          deRisk:{title:"Risk-Mitigated Strategy",analysis:"This approach front loads approved products and late stage assets. Most conservative, suited to stable markets.",tradeoffs:["Highest average probability of success","Minimizes trial risk exposure","Trade off: lower reach vs patient centric","Trade off: limited pipeline renewal"]}
+        };
+        return recs[strategy];
+      }
+
+      function render(){
+        var out = document.getElementById('root');
+        if(!out){ throw new Error('Root element not found'); }
+
+        var calc = calculateMetrics(selectedStrategy);
+        var metrics = calc.metrics;
+        var selected = calc.selected;
+        var recommendation = getRecommendation(selectedStrategy);
+
+        out.innerHTML =
+          '<div class="container">' +
+
+            '<div class="header">' +
+              '<h1>BioPharma Portfolio Strategy Analyzer</h1>' +
+              '<p class="subtitle">Interactive decision support tool for evaluating strategic trade offs in drug development portfolio prioritization</p>' +
+            '</div>' +
+
+            '<div class="strategy-selector">' +
+              '<div class="strategy-buttons">' +
+                '<button class="strategy-btn '+(selectedStrategy==='maxNPV'?'active':'')+'" onclick="changeStrategy(\'maxNPV\')">Maximize NPV</button>' +
+                '<button class="strategy-btn '+(selectedStrategy==='maxPatients'?'active':'')+'" onclick="changeStrategy(\'maxPatients\')">Maximize Patient Impact</button>' +
+                '<button class="strategy-btn '+(selectedStrategy==='deRisk'?'active':'')+'" onclick="changeStrategy(\'deRisk\')">De-Risk Pipeline</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="comparison-grid">' +
+
+              '<div class="strategy-panel">' +
+                '<h2>'+strategies[selectedStrategy].name+'</h2>' +
+                '<p style="color:var(--ink-muted);margin-bottom:20px;font-size:14px">'+strategies[selectedStrategy].description+'</p>' +
+
+                '<div class="metrics-grid">' +
+                  '<div class="metric-card"><div class="metric-label">Total NPV</div><div class="metric-value">$'+(metrics.totalNPV/1000).toFixed(1)+'<span class="metric-unit">B</span></div></div>' +
+                  '<div class="metric-card"><div class="metric-label">Patient Reach</div><div class="metric-value">'+Math.round(metrics.totalPatients/1000)+'<span class="metric-unit">K</span></div></div>' +
+                  '<div class="metric-card"><div class="metric-label">Avg PoS</div><div class="metric-value">'+metrics.avgPoS+'<span class="metric-unit">%</span></div></div>' +
+                  '<div class="metric-card"><div class="metric-label">Resource Use</div><div class="metric-value">'+metrics.totalResources+'<span class="metric-unit">%</span></div></div>' +
+                '</div>' +
+
+                '<div class="programs-list">' +
+                  '<h3 style="color:var(--ink);font-size:16px;margin-bottom:12px;font-weight:800">Prioritized Programs</h3>' +
+                  renderPrograms(selected) +
+                '</div>' +
+              '</div>' +
+
+              '<div class="strategy-panel">' +
+                '<h2>Strategic Analysis</h2>' +
+                '<div class="recommendation-content">' +
+                  '<h3>'+recommendation.title+'</h3>' +
+                  '<p>'+recommendation.analysis+'</p>' +
+                  '<ul>'+ recommendation.tradeoffs.map(function(t){return '<li>'+t+'</li>';}).join('') +'</ul>' +
+                '</div>' +
+
+                '<div class="card grow-card" style="margin-top:20px">' +
+                  '<h3 style="color:var(--ink);font-size:14px;margin-bottom:12px;font-weight:800">Portfolio Mix by Therapuetic Area</h3>' +
+                  buildMix(selected) +
+                  '<div style="flex:1"></div>' +
+                '</div>' +
+
+              '</div>' +
+
+            '</div>' +
+
+            '<div class="footer"><p>Prototype by <a href="https://carolinekasman.com" target="_blank">Caroline Kasman</a> • Analysis based on public pipeline data</p></div>' +
+          '</div>';
+      }
+
+      window.changeStrategy = function(s){ selectedStrategy = s; try{ render(); }catch(e){ showError(e); } };
+      document.addEventListener('DOMContentLoaded', function(){ try{ render(); }catch(e){ showError(e); } });
+    } catch (e) { showError(e); }
+    window.addEventListener('error', function(e){ showError(e.error || e.message || e); });
+  </script>
+</body>
+</html>
